@@ -214,7 +214,17 @@
 
       function loadTool(toolId) {
         const tool = projects.find((p) => p.id === toolId);
-        if (!tool) return;
+        if (!tool) {
+          // Unknown id: show the overview, and drop the bad parameter
+          // without adding a history entry (back would loop otherwise)
+          document.title = "TinyTools";
+          content.innerHTML = createOverview();
+          backButton.style.display = "none";
+          const cleanUrl = new URL(window.location);
+          cleanUrl.searchParams.delete("tool");
+          history.replaceState({}, "", cleanUrl);
+          return;
+        }
 
         document.title = `${tool.title} - TinyTools`;
         content.innerHTML = createToolView(toolId);
