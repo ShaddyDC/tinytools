@@ -262,6 +262,14 @@
         document.getElementById("imageGrid").innerHTML = "";
       }
 
+      function escapeHtml(value) {
+        return String(value).replace(
+          /[&<>"']/g,
+          (c) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
+        );
+      }
+
       // Consolidated handler for processing different types of content
       async function processClipboardContent(item, type, getContent) {
         try {
@@ -286,8 +294,17 @@
 
           if (type === "text/uri-list") {
             const url = await getContent();
-            document.getElementById("urlOutput").innerHTML =
-              `<a href="${url}" target="_blank">${url}</a>`;
+            const urlOutput = document.getElementById("urlOutput");
+            if (/^https?:\/\//i.test(url)) {
+              const link = document.createElement("a");
+              link.href = url;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.textContent = url;
+              urlOutput.replaceChildren(link);
+            } else {
+              urlOutput.textContent = url;
+            }
             document.getElementById("urlSection").style.display = "block";
           }
 
@@ -307,7 +324,7 @@
             const table = document.createElement("table");
             table.className = "meta-table";
             table.innerHTML = `
-                        <tr><td>Type:</td><td>${type}</td></tr>
+                        <tr><td>Type:</td><td>${escapeHtml(type)}</td></tr>
                         <tr><td>Size:</td><td>${formatFileSize(blob.size)}</td></tr>
                         ${blob.lastModified ? `<tr><td>Last Modified:</td><td>${new Date(blob.lastModified).toLocaleString()}</td></tr>` : ""}
                     `;
@@ -324,8 +341,8 @@
             const file = await getContent();
             const fileInfo = `
                         <table class="meta-table">
-                            <tr><td>Name:</td><td>${file.name || "Unknown"}</td></tr>
-                            <tr><td>Type:</td><td>${file.type || "unknown"}</td></tr>
+                            <tr><td>Name:</td><td>${escapeHtml(file.name || "Unknown")}</td></tr>
+                            <tr><td>Type:</td><td>${escapeHtml(file.type || "unknown")}</td></tr>
                             <tr><td>Size:</td><td>${formatFileSize(file.size)}</td></tr>
                             ${file.lastModified ? `<tr><td>Last Modified:</td><td>${new Date(file.lastModified).toLocaleString()}</td></tr>` : ""}
                         </table>

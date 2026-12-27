@@ -74,17 +74,24 @@
         const output = document.getElementById("output");
 
         try {
-          let decoded = decodeURIComponent(input);
+          const decoded = decodeURIComponent(input);
 
           // Check if the decoded text is a URL
           if (decoded.match(/^https?:\/\//i)) {
-            decoded = `<a href="${decoded}" class="url" target="_blank">${decoded}</a>`;
+            const link = document.createElement("a");
+            link.href = decoded;
+            link.className = "url";
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = decoded;
+            output.replaceChildren(link);
+          } else {
+            output.textContent = decoded;
           }
 
-          output.innerHTML = decoded;
           output.classList.remove("error");
         } catch (e) {
-          output.innerHTML = "Error: Invalid encoded text";
+          output.textContent = "Error: Invalid encoded text";
           output.classList.add("error");
         }
       }
@@ -96,14 +103,14 @@
         navigator.clipboard
           .writeText(text)
           .then(() => {
-            const originalText = output.innerHTML;
-            output.innerHTML = "Copied to clipboard!";
+            const originalNodes = Array.from(output.childNodes);
+            output.textContent = "Copied to clipboard!";
             setTimeout(() => {
-              output.innerHTML = originalText;
+              output.replaceChildren(...originalNodes);
             }, 1000);
           })
           .catch(() => {
-            output.innerHTML =
+            output.textContent =
               "Failed to copy. Please try manually selecting the text.";
             output.classList.add("error");
           });

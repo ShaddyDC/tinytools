@@ -208,7 +208,14 @@ Makes about 60 cookies. Bake time may vary by 1 to 2 minutes depending on your o
         const numberPattern =
           /(?<=^|\s)((\d+\s+\d+\/\d+)|(\d+\/\d+)|(\d+\.?\d*))(?=\s|$|[^\d\/\.])/g;
 
-        const convertedRecipe = recipe.replace(numberPattern, (match) => {
+        // Escape the recipe text first; the entities contain nothing the
+        // number pattern matches on, so the same numbers are found.
+        const escapedRecipe = recipe
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+
+        const convertedRecipe = escapedRecipe.replace(numberPattern, (match) => {
           const decimal = convertToDecimal(match);
           const converted = formatNumber(decimal * ratio);
           return `<mark>${converted}</mark>`;
