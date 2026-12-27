@@ -429,11 +429,15 @@
                 `replace current ${loadEntries().length} entries with ${importedEntries.length} from the file? this CANNOT be undone.`,
               )
             ) {
-              // quick validation on first item if exists
+              // validate every item before anything is saved
               if (
-                importedEntries.length > 0 &&
-                (typeof importedEntries[0].name === "undefined" ||
-                  typeof importedEntries[0].date === "undefined")
+                importedEntries.some(
+                  (entry) =>
+                    entry === null ||
+                    typeof entry !== "object" ||
+                    typeof entry.name === "undefined" ||
+                    typeof entry.date === "undefined",
+                )
               ) {
                 alert(
                   "import failed: file content does not seem to match the expected format (array of {name, date} objects).",
