@@ -237,6 +237,21 @@
           calculateDate();
         }
 
+        // Add calendar months. A day the target month does not have (the 31st,
+        // 29 February) becomes that month's last day; setMonth alone would
+        // spill into the next month (31 Jan + 1 month = 3 March).
+        function addMonths(date, months) {
+          const day = date.getDate();
+          date.setDate(1);
+          date.setMonth(date.getMonth() + months);
+          const lastDay = new Date(
+            date.getFullYear(),
+            date.getMonth() + 1,
+            0,
+          ).getDate();
+          date.setDate(Math.min(day, lastDay));
+        }
+
         function calculateDate() {
           const today = new Date();
           let resultDate = new Date(today);
@@ -263,13 +278,11 @@
                 summary.push(`${amount} week${amount !== 1 ? "s" : ""}`);
                 break;
               case "months":
-                resultDate.setMonth(resultDate.getMonth() + amount * sign);
+                addMonths(resultDate, amount * sign);
                 summary.push(`${amount} month${amount !== 1 ? "s" : ""}`);
                 break;
               case "years":
-                resultDate.setFullYear(
-                  resultDate.getFullYear() + amount * sign,
-                );
+                addMonths(resultDate, amount * 12 * sign);
                 summary.push(`${amount} year${amount !== 1 ? "s" : ""}`);
                 break;
             }

@@ -257,7 +257,12 @@
             end.getMonth(),
             0,
           ).getDate();
-          days += daysInLastFullMonth;
+          // count from the start day in that month, or from its last day if
+          // the month is too short to have that day (31 Jan -> 1 Mar is
+          // 1 month, 1 day: adding the month's length alone went negative)
+          days =
+            end.getDate() +
+            Math.max(0, daysInLastFullMonth - start.getDate());
         }
 
         // borrow months from years if needed
