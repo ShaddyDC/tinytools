@@ -224,6 +224,11 @@ test("card-count: raising n-back while recalling does not break the page", () =>
   click(); // show answer
   assert.equal(state().showingPast, false);
   assert.match(element("grid").innerHTML, /class="card "/);
+  click(); // hand 3
+  click(); // hand 4
+  click(); // recall hand 1: hidden until asked for
+  assert.equal(state().showingPast, true);
+  assert.match(element("grid").innerHTML, /class="card hidden"/);
 });
 
 // ---- discord-timestamps

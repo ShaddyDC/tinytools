@@ -128,7 +128,10 @@
         const grid = document.getElementById("grid");
 
         // n-back was raised past the hands seen so far: nothing to recall yet
-        if (showingPast && currentIdx < nback) showingPast = false;
+        if (showingPast && currentIdx < nback) {
+          showingPast = false;
+          recallHidden = true;
+        }
 
         message.textContent = showingPast
           ? recallHidden
