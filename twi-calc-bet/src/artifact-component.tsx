@@ -18,6 +18,9 @@ const TwitchPredictionCalculator = () => {
     const selectedPool = (side === 'blue' ? totalBlue : totalRed) + betPoints;
     const totalPool = selectedPool + (side === 'blue' ? totalRed : totalBlue);
 
+    // Nothing bet on this side, by anyone: nothing to win or lose
+    if (selectedPool === 0) return 0;
+
     // If we win, we get our proportion of the total pool
     const winAmount = (betPoints / selectedPool) * totalPool;
 
@@ -28,7 +31,8 @@ const TwitchPredictionCalculator = () => {
   // Generate graph data points
   const generateGraphData = () => {
     const points = [];
-    const maxBet = Math.max(bluePoints, redPoints) * 2;
+    // At least 2, so empty pools still give a range of bets (log(0) is -Infinity)
+    const maxBet = Math.max(bluePoints, redPoints, 1) * 2;
 
     // Generate 50 points on a logarithmic scale from 1 to maxBet
     for (let i = 0; i <= 50; i++) {

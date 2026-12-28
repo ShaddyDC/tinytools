@@ -168,6 +168,11 @@ Makes about 60 cookies. Bake time may vary by 1 to 2 minutes depending on your o
 
     <script>
       function convertToDecimal(numberStr) {
+        // Decimal comma ("1,5") and thousands comma ("1,500")
+        if (/^[1-9]\d{0,2}(,\d{3})+$/.test(numberStr)) {
+          return parseFloat(numberStr.replace(/,/g, ""));
+        }
+        numberStr = numberStr.replace(",", ".");
         // If it's a mixed number (e.g., "2 1/2")
         if (numberStr.includes(" ") && numberStr.includes("/")) {
           const [whole, fraction] = numberStr.split(" ");
@@ -204,24 +209,64 @@ Makes about 60 cookies. Bake time may vary by 1 to 2 minutes depending on your o
 
         const ratio = desiredServings / originalServings;
 
-        // Match whole numbers, decimals, fractions, and mixed numbers
-        const numberPattern =
-          /(?<=^|\s)((\d+\s+\d+\/\d+)|(\d+\/\d+)|(\d+\.?\d*))(?=\s|$|[^\d\/\.])/g;
+        document.getElementById("output").innerHTML = scaleRecipe(recipe, ratio);
+      }
 
-        // Escape the recipe text first; the entities contain nothing the
-        // number pattern matches on, so the same numbers are found.
-        const escapedRecipe = recipe
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
+      // A line of its own that starts the steps; quantities below it are
+      // left alone until an ingredients heading.
+      const stepsHeading =
+        /^\s*(instructions|method|directions|preparation|steps)\s*:?\s*$/i;
+      const ingredientsHeading = /^\s*ingredients\s*:?\s*$/i;
+      // "1." or "1)" at the start of a line
+      const listMarker = /^\s*\d+[.)](?=\s|$)/;
+      // Temperatures and times are not quantities
+      const notAQuantity =
+        /^\s*(°|º|degrees?\b|deg\b|minutes?\b|mins?\b|hours?\b|hrs?\b|seconds?\b|secs?\b)/i;
 
-        const convertedRecipe = escapedRecipe.replace(numberPattern, (match) => {
-          const decimal = convertToDecimal(match);
-          const converted = formatNumber(decimal * ratio);
-          return `<mark>${converted}</mark>`;
-        });
+      function scaleRecipe(recipe, ratio) {
+        // Mixed numbers, fractions, and whole numbers or decimals (point or comma)
+        const number = "\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?";
+        // One number, or a range ("2-3", "9 to 11") whose ends both scale
+        const quantityPattern = new RegExp(
+          `(?<=^|\\s)(${number})(?:(\\s*[-–]\\s*|\\s+to\\s+)(${number}))?(?![\\d\\/]|[.,]\\d)`,
+          "g",
+        );
 
-        document.getElementById("output").innerHTML = convertedRecipe;
+        const scale = (numberStr) => {
+          const converted = String(formatNumber(convertToDecimal(numberStr) * ratio));
+          const decimalComma = /^\d+,\d{1,2}$/.test(numberStr) || /^0,/.test(numberStr);
+          return `<mark>${decimalComma ? converted.replace(".", ",") : converted}</mark>`;
+        };
+
+        let inSteps = false;
+        return recipe
+          .split("\n")
+          .map((line) => {
+            // Escape the text first; the entities contain nothing the
+            // quantity pattern matches on, so the same numbers are found.
+            const escaped = line
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;");
+
+            if (stepsHeading.test(line)) inSteps = true;
+            else if (ingredientsHeading.test(line)) inSteps = false;
+            if (inSteps) return escaped;
+
+            const marker = (escaped.match(listMarker) || [""])[0];
+            return (
+              marker +
+              escaped
+                .slice(marker.length)
+                .replace(quantityPattern, (match, from, separator, to, offset, rest) => {
+                  if (notAQuantity.test(rest.slice(offset + match.length))) {
+                    return match;
+                  }
+                  return to ? scale(from) + separator + scale(to) : scale(from);
+                })
+            );
+          })
+          .join("\n");
       }
     </script>
   </body>

@@ -251,35 +251,32 @@
           name: "Relative Time",
           suffix: "R",
           formatter: (date) => {
+            // Discord renders <t:…:R> with moment.js; these are its
+            // fromNow() thresholds and rounding.
             const diff = date - new Date();
-            const seconds = Math.floor(Math.abs(diff) / 1000);
-            const minutes = Math.floor(seconds / 60);
-            const hours = Math.floor(minutes / 60);
-            const days = Math.floor(hours / 24);
-            const months = Math.floor(days / 30);
-            const years = Math.floor(days / 365);
+            const seconds = Math.round(Math.abs(diff) / 1000);
+            const minutes = Math.round(Math.abs(diff) / 60000);
+            const hours = Math.round(Math.abs(diff) / 3600000);
+            const exactDays = Math.abs(diff) / 86400000;
+            const days = Math.round(exactDays);
+            const exactMonths = (exactDays * 4800) / 146097;
+            const months = Math.round(exactMonths);
+            const years = Math.round(exactMonths / 12);
 
-            if (diff > 0) {
-              if (seconds < 60) return "in a few seconds";
-              if (minutes < 60)
-                return `in ${minutes} minute${minutes !== 1 ? "s" : ""}`;
-              if (hours < 24)
-                return `in ${hours} hour${hours !== 1 ? "s" : ""}`;
-              if (days < 30) return `in ${days} day${days !== 1 ? "s" : ""}`;
-              if (months < 12)
-                return `in ${months} month${months !== 1 ? "s" : ""}`;
-              return `in ${years} year${years !== 1 ? "s" : ""}`;
-            } else {
-              if (seconds < 60) return "a few seconds ago";
-              if (minutes < 60)
-                return `${minutes} minute${minutes !== 1 ? "s" : ""} ago`;
-              if (hours < 24)
-                return `${hours} hour${hours !== 1 ? "s" : ""} ago`;
-              if (days < 30) return `${days} day${days !== 1 ? "s" : ""} ago`;
-              if (months < 12)
-                return `${months} month${months !== 1 ? "s" : ""} ago`;
-              return `${years} year${years !== 1 ? "s" : ""} ago`;
-            }
+            let text;
+            if (seconds < 45) text = "a few seconds";
+            else if (minutes <= 1) text = "a minute";
+            else if (minutes < 45) text = `${minutes} minutes`;
+            else if (hours <= 1) text = "an hour";
+            else if (hours < 22) text = `${hours} hours`;
+            else if (days <= 1) text = "a day";
+            else if (days < 26) text = `${days} days`;
+            else if (months <= 1) text = "a month";
+            else if (months < 11) text = `${months} months`;
+            else if (years <= 1) text = "a year";
+            else text = `${years} years`;
+
+            return diff > 0 ? `in ${text}` : `${text} ago`;
           },
         },
       ];

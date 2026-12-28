@@ -81,13 +81,16 @@
       let showingPast = false;
       let recallHidden = true;
 
+      // Eight different cards from one deck
       function generateHand() {
+        const deck = suits.flatMap((suit) =>
+          values.map((value) => ({ suit, value })),
+        );
         return Array(8)
           .fill()
-          .map(() => ({
-            suit: suits[Math.floor(Math.random() * suits.length)],
-            value: values[Math.floor(Math.random() * values.length)],
-          }));
+          .map(
+            () => deck.splice(Math.floor(Math.random() * deck.length), 1)[0],
+          );
       }
 
       function reset() {
@@ -99,10 +102,6 @@
       }
 
       function next() {
-        if (currentIdx >= hands.length) {
-          reset();
-          return;
-        }
         if (showingPast) {
           currentIdx++;
           showingPast = false;
@@ -114,6 +113,11 @@
         } else {
           currentIdx++;
         }
+        // Past the last hand: start a new round
+        if (currentIdx >= hands.length) {
+          reset();
+          return;
+        }
         render();
       }
 
@@ -122,6 +126,12 @@
         const message = document.getElementById("message");
         const buttons = document.getElementById("buttons");
         const grid = document.getElementById("grid");
+
+        // n-back was raised past the hands seen so far: nothing to recall yet
+        if (showingPast && currentIdx < nback) {
+          showingPast = false;
+          recallHidden = true;
+        }
 
         message.textContent = showingPast
           ? recallHidden
