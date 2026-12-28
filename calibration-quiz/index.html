@@ -463,14 +463,30 @@
         });
       }
 
-      // Function to clean non-numeric input; keeps one decimal point
-      // (a comma is taken as the decimal separator)
+      // Function to clean non-numeric input; keeps digits and what people
+      // type inside numbers (point, comma, spaces between groups)
       function cleanNumericInput(input) {
-        const [whole, ...decimals] = input
-          .replace(/,/g, ".")
-          .replace(/[^0-9.]/g, "")
-          .split(".");
-        return decimals.length ? `${whole}.${decimals.join("")}` : whole;
+        return input.replace(/[^0-9.,\s]/g, "").replace(/^\s+/, "");
+      }
+
+      // The number an estimate stands for. Groups of three digits are
+      // thousands ("12,742", "1.000.000", "12 742", and also "4,200": no
+      // answer here has three decimals); otherwise a point or comma is the
+      // decimal separator ("4,2", "4.37").
+      function parseEstimate(text) {
+        const digits = text.replace(/\s/g, "");
+        if (/^[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*$/.test(digits)) {
+          return parseFloat(digits.replace(/[.,]/g, ""));
+        }
+        // "1,234.56": the last separator is the decimal one
+        const mixed = digits.includes(".") && digits.includes(",");
+        const decimalAt = mixed
+          ? Math.max(digits.lastIndexOf("."), digits.lastIndexOf(","))
+          : digits.search(/[.,]/);
+        if (decimalAt === -1) return parseFloat(digits);
+        const whole = digits.slice(0, decimalAt).replace(/[.,]/g, "");
+        const decimals = digits.slice(decimalAt + 1).replace(/[.,]/g, "");
+        return parseFloat(`${whole}.${decimals}`);
       }
 
       // Handle estimate input changes
@@ -488,8 +504,8 @@
         estimates[index][bound] = cleanedValue;
 
         // Check if low > high and show error
-        const lowValue = parseFloat(estimates[index].low) || 0;
-        const highValue = parseFloat(estimates[index].high) || 0;
+        const lowValue = parseEstimate(estimates[index].low) || 0;
+        const highValue = parseEstimate(estimates[index].high) || 0;
 
         const lowErrorElement = document.getElementById(`low-error-${index}`);
         const highErrorElement = document.getElementById(`high-error-${index}`);
@@ -518,7 +534,7 @@
         // Check all questions for range errors
         const anyRangeErrors = estimates.some((est, idx) => {
           if (est.low === "" || est.high === "") return false;
-          return parseFloat(est.low) > parseFloat(est.high);
+          return parseEstimate(est.low) > parseEstimate(est.high);
         });
 
         submitBtn.disabled = !allInputsFilled || anyRangeErrors;
@@ -530,8 +546,8 @@
         let correctCount = 0;
 
         quizQuestions.forEach((question, index) => {
-          const low = parseFloat(estimates[index].low);
-          const high = parseFloat(estimates[index].high);
+          const low = parseEstimate(estimates[index].low);
+          const high = parseEstimate(estimates[index].high);
           const actual = question.answer;
 
           if (!isNaN(low) && !isNaN(high) && low <= actual && actual <= high) {
@@ -590,8 +606,8 @@
         const questionResultsContainer =
           document.getElementById("question-results");
         quizQuestions.forEach((question, index) => {
-          const low = parseFloat(estimates[index].low);
-          const high = parseFloat(estimates[index].high);
+          const low = parseEstimate(estimates[index].low);
+          const high = parseEstimate(estimates[index].high);
           const actual = question.answer;
           const isCorrect =
             !isNaN(low) && !isNaN(high) && low <= actual && actual <= high;

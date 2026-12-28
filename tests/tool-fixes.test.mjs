@@ -130,22 +130,68 @@ const calibrationQuiz = () => {
     "document",
     "window",
     `${inlineScript("calibration-quiz")}
-    ;return { cleanNumericInput, handleEstimateChange, setEstimates: (e) => { estimates = e; } };`,
+    ;return { cleanNumericInput, parseEstimate, answers: allQuestions.map((q) => q.answer), handleEstimateChange, setEstimates: (e) => { estimates = e; } };`,
   )({ getElementById: element }, anything());
   return { ...page, element };
 };
 
-test("calibration-quiz: estimates keep one decimal point", () => {
+test("calibration-quiz: typed estimates keep digits, separators and group spaces", () => {
   const { cleanNumericInput } = calibrationQuiz();
   assert.equal(cleanNumericInput("4.2"), "4.2");
-  assert.equal(cleanNumericInput("4,2"), "4.2");
+  assert.equal(cleanNumericInput("4,2"), "4,2");
   assert.equal(cleanNumericInput("4."), "4.");
-  assert.equal(cleanNumericInput(".5"), ".5");
-  assert.equal(cleanNumericInput("1.2.3"), "1.23");
-  assert.equal(cleanNumericInput("12742"), "12742");
-  assert.equal(cleanNumericInput("-4a 2km"), "42");
+  assert.equal(cleanNumericInput("12,742"), "12,742");
+  assert.equal(cleanNumericInput("12 742"), "12 742");
+  assert.equal(cleanNumericInput("12\u2009742"), "12\u2009742");
+  assert.equal(cleanNumericInput("-4a2km"), "42");
+  assert.equal(cleanNumericInput(" "), "");
   assert.equal(cleanNumericInput(""), "");
-  assert.equal(parseFloat(cleanNumericInput("4,37")), 4.37);
+});
+
+test("calibration-quiz: a single separator with one or two digits is a decimal", () => {
+  const { parseEstimate } = calibrationQuiz();
+  assert.equal(parseEstimate("4,2"), 4.2);
+  assert.equal(parseEstimate("4.2"), 4.2);
+  assert.equal(parseEstimate("4.37"), 4.37);
+  assert.equal(parseEstimate("4,37"), 4.37);
+  assert.equal(parseEstimate("4."), 4);
+  assert.equal(parseEstimate(".5"), 0.5);
+  assert.equal(parseEstimate("1234,5"), 1234.5);
+  assert.equal(parseEstimate("12742"), 12742);
+  assert.ok(Number.isNaN(parseEstimate("")));
+});
+
+test("calibration-quiz: groups of three digits are thousands", () => {
+  const { parseEstimate } = calibrationQuiz();
+  assert.equal(parseEstimate("12,742"), 12742);
+  assert.equal(parseEstimate("12.742"), 12742);
+  assert.equal(parseEstimate("1,000,000"), 1000000);
+  assert.equal(parseEstimate("1.000.000"), 1000000);
+  assert.equal(parseEstimate("299,792,458"), 299792458);
+  assert.equal(parseEstimate("12 742"), 12742);
+  assert.equal(parseEstimate("12\u2009742"), 12742);
+  assert.equal(parseEstimate("12\u202f742"), 12742);
+  assert.equal(parseEstimate("1 000 000"), 1000000);
+});
+
+test("calibration-quiz: the ambiguous '4,200' counts as thousands", () => {
+  const { parseEstimate, answers } = calibrationQuiz();
+  assert.equal(parseEstimate("4,200"), 4200);
+  assert.equal(parseEstimate("4.200"), 4200);
+  // Safe because no answer has three decimals
+  assert.ok(answers.length > 20);
+  for (const answer of answers) assert.equal(Math.round(answer * 100) / 100, answer);
+});
+
+test("calibration-quiz: numbers that are not grouped stay decimals", () => {
+  const { parseEstimate } = calibrationQuiz();
+  assert.equal(parseEstimate("0.125"), 0.125);
+  assert.equal(parseEstimate("0,125"), 0.125);
+  assert.equal(parseEstimate("1234.567"), 1234.567);
+  assert.equal(parseEstimate("4.2000"), 4.2);
+  assert.equal(parseEstimate("1,234.56"), 1234.56);
+  assert.equal(parseEstimate("1.234,56"), 1234.56);
+  assert.equal(parseEstimate("1.2.3"), 1.23);
 });
 
 test("calibration-quiz: the low/high check compares decimals", () => {
@@ -161,7 +207,17 @@ test("calibration-quiz: the low/high check compares decimals", () => {
   assert.equal(element("submit-btn").disabled, true);
 
   type("5,1");
-  assert.equal(estimates[0].high, "5.1");
+  assert.equal(estimates[0].high, "5,1");
+  assert.equal(element("high-error-0").textContent, "");
+  assert.equal(element("submit-btn").disabled, false);
+
+  // 4,900 is 4900, above a low of 4.9; a low of 12,742 is above 9,999.5
+  type("4,900");
+  assert.equal(element("high-error-0").textContent, "");
+  estimates[0].low = "12,742";
+  type("9,999.5");
+  assert.match(element("high-error-0").textContent, /greater than or equal/);
+  type("12 743");
   assert.equal(element("high-error-0").textContent, "");
   assert.equal(element("submit-btn").disabled, false);
 });
