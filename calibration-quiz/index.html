@@ -417,7 +417,7 @@
               <label class="estimate-label">Low Estimate</label>
               <input 
                 type="text" 
-                inputmode="numeric" 
+                inputmode="decimal" 
                 pattern="[0-9]*"
                 class="estimate-input" 
                 placeholder="Lower bound" 
@@ -431,7 +431,7 @@
               <label class="estimate-label">High Estimate</label>
               <input 
                 type="text" 
-                inputmode="numeric" 
+                inputmode="decimal" 
                 pattern="[0-9]*"
                 class="estimate-input" 
                 placeholder="Upper bound" 
@@ -463,9 +463,14 @@
         });
       }
 
-      // Function to clean non-numeric input
+      // Function to clean non-numeric input; keeps one decimal point
+      // (a comma is taken as the decimal separator)
       function cleanNumericInput(input) {
-        return input.replace(/[^0-9]/g, "");
+        const [whole, ...decimals] = input
+          .replace(/,/g, ".")
+          .replace(/[^0-9.]/g, "")
+          .split(".");
+        return decimals.length ? `${whole}.${decimals.join("")}` : whole;
       }
 
       // Handle estimate input changes
@@ -483,8 +488,8 @@
         estimates[index][bound] = cleanedValue;
 
         // Check if low > high and show error
-        const lowValue = parseInt(estimates[index].low) || 0;
-        const highValue = parseInt(estimates[index].high) || 0;
+        const lowValue = parseFloat(estimates[index].low) || 0;
+        const highValue = parseFloat(estimates[index].high) || 0;
 
         const lowErrorElement = document.getElementById(`low-error-${index}`);
         const highErrorElement = document.getElementById(`high-error-${index}`);
@@ -513,7 +518,7 @@
         // Check all questions for range errors
         const anyRangeErrors = estimates.some((est, idx) => {
           if (est.low === "" || est.high === "") return false;
-          return parseInt(est.low) > parseInt(est.high);
+          return parseFloat(est.low) > parseFloat(est.high);
         });
 
         submitBtn.disabled = !allInputsFilled || anyRangeErrors;
